@@ -1,0 +1,4 @@
+flask
+gunicorn
+edge-tts
+imageio-ffmpeg
