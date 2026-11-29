@@ -8,14 +8,20 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 VOICE = "ar-EG-SalmaNeural"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-SCENES = [
-    ("1.jpg", "في سماء بعيدة، كانت نجمة صغيرة اسمها نور، ضوءها أضعف من كل النجوم."),
-    ("2.jpg", "حزنت نور لأن الكل كان يضحك على ضوءها الخافت."),
-    ("3.jpg", "وفي ليلة مظلمة، ضاع طفل صغير في الغابة، ومعه شمعة انطفأت."),
-    ("4.jpg", "نزلت نور بهدوء، ولمعت فوق الطفل بكل ما فيها من نور."),
-    ("5.jpg", "مشى الطفل وراء ضوئها، حتى وصل إلى بيته سالمًا."),
-    ("6.jpg", "وعرفت نور أن ضوءها الصغير كان كافيًا، وأن لكل نجمة وقتها."),
+TEXTS = [
+    "في سماء بعيدة، كانت نجمة صغيرة اسمها نور، ضوءها أضعف من كل النجوم.",
+    "حزنت نور لأن الكل كان يضحك على ضوءها الخافت.",
+    "وفي ليلة مظلمة، ضاع طفل صغير في الغابة، ومعه شمعة انطفأت.",
+    "نزلت نور بهدوء، ولمعت فوق الطفل بكل ما فيها من نور.",
+    "مشى الطفل وراء ضوئها، حتى وصل إلى بيته سالمًا.",
+    "وعرفت نور أن ضوءها الصغير كان كافيًا، وأن لكل نجمة وقتها.",
 ]
+
+
+def find_images():
+    exts = (".jpg", ".jpeg", ".png")
+    names = sorted(f for f in os.listdir(HERE) if f.lower().endswith(exts))
+    return [os.path.join(HERE, n) for n in names]
 
 
 def make_voice(text, path):
@@ -43,14 +49,16 @@ def make_clip(img, audio, out):
         check=True, capture_output=True)
 
 
-def build_video(scenes, out_path, tts=make_voice):
+def build_video(images, texts, out_path, tts=make_voice):
+    if len(images) != len(texts):
+        raise ValueError(f"عدد الصور {len(images)} ومش بيساوي عدد المشاهد {len(texts)}")
     with tempfile.TemporaryDirectory() as tmp:
         clips = []
-        for i, (img, text) in enumerate(scenes, 1):
+        for i, (img, text) in enumerate(zip(images, texts), 1):
             audio = os.path.join(tmp, f"a{i}.mp3")
             clip = os.path.join(tmp, f"c{i}.mp4")
             tts(text, audio)
-            make_clip(os.path.join(HERE, "images", img), audio, clip)
+            make_clip(img, audio, clip)
             clips.append(clip)
         lst = os.path.join(tmp, "list.txt")
         with open(lst, "w") as f:
@@ -70,7 +78,7 @@ def home():
 def make():
     out = "/tmp/story.mp4"
     try:
-        build_video(SCENES, out)
+        build_video(find_images(), TEXTS, out)
     except Exception as e:
         return jsonify({"error": str(e)[:500]}), 500
     return send_file(out, mimetype="video/mp4", as_attachment=True,
